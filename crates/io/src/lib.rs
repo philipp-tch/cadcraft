@@ -19,6 +19,7 @@ mod dxf_write;
 mod dxf_xref;
 pub mod pdf;
 pub mod pdf_read;
+pub mod pia;
 pub mod plotter;
 /// Raster image files (PNG, JPEG, BMP, TIFF) decoded to pixels.
 pub mod raster;
