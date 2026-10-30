@@ -1,5 +1,8 @@
 //! `properties.set`: change properties of the selected objects, the way the Properties palette
 //! edits them. Keys that no selected object takes come back in `ignored`.
+//!
+//! Modified in the Otto fork of CADCraft (github.com/philipp-tch/cadcraft, 2026-10-30): `elevation` sets a
+//! polyline's elevation and a block reference's insertion z with its attributes, the fork's own work.
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -34,6 +37,7 @@ const SET_KEYS: &[&str] = &[
     "lineweight",
     "ltscale",
     "thickness",
+    "elevation",
     "transparency",
     "visible",
     "annotative",
@@ -367,6 +371,11 @@ pub(super) fn run_set(s: &mut Session, p: &Value) -> Result<Value> {
                         pl.closed = closed;
                         used.insert("closed");
                     }
+                    // Otto fork: a polyline's elevation, as the Properties palette sets it.
+                    if let Some(z) = c.num("elevation") {
+                        pl.elevation = z;
+                        used.insert("elevation");
+                    }
                 }
                 EntityKind::Insert(i) => insert(i, &c, &mut used),
                 EntityKind::Dimension(dm) => dimension(dm, &c, h, &mut used),
@@ -656,6 +665,18 @@ fn mtext_spacing(t: &mut MText, c: &Call<'_>, used: &mut Used<'_>) {
 }
 
 fn insert(i: &mut Insert, c: &Call<'_>, used: &mut Used<'_>) {
+    // Otto fork: a block reference's insertion z; its attributes move with it, as when AutoCAD moves a block.
+    if let Some(z) = c.num("elevation") {
+        let dz = z - i.insert.z;
+        i.insert.z = z;
+        for a in &mut i.attribs {
+            a.text.insert.z += dz;
+            if let Some(q) = a.text.align_pt.as_mut() {
+                q.z += dz;
+            }
+        }
+        used.insert("elevation");
+    }
     if let Some(x) = c.num("rotation") {
         let turn = x.to_radians() - i.rotation;
         i.rotation = x.to_radians();
