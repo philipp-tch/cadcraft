@@ -1,5 +1,9 @@
 //! Properties: per-object property edits, current properties, CHPROP, MATCHPROP, linetypes, units,
 //! RENAME.
+//!
+//! Modified in the Otto fork of CADCraft (github.com/philipp-tch/cadcraft, 2026-10-30): `properties.set`
+//! sets `elevation` (a polyline's elevation, a block reference's insertion z with its attributes),
+//! the fork's own work (thickness is upstream since 0.20).
 
 mod change;
 mod chprop;
@@ -21,7 +25,7 @@ use crate::{Accept, Input, Interactive, Prompt, Result, Session, Step};
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("properties", "Properties", run_get).menu(&["Modify", "Properties"]).alias(&["pr", "props", "ch"]).params("{handles?} → properties of the selection").noundo(),
-        CommandSpec::new("properties.set", "Set Properties", run_set).params("{handles?, layer?, color?, linetype?, lineweight?, ltscale?, thickness?, transparency?: \"ByLayer\" | \"ByBlock\" | 0..90, visible?, <geometry fields: radius, center, start, end, text, height, rotation…>; dimensions: textOverride, dimStyle, textHeight, arrowSize, dimScale, precision (per-dimension overrides)} → {changed, locked, message?}: objects on locked layers (and, during REFEDIT, outside the working set) are left out, and `message` says how many"),
+        CommandSpec::new("properties.set", "Set Properties", run_set).params("{handles?, layer?, color?, linetype?, lineweight?, ltscale?, thickness?, elevation? (polyline elevation, block reference z), transparency?: \"ByLayer\" | \"ByBlock\" | 0..90, visible?, <geometry fields: radius, center, start, end, text, height, rotation…>; dimensions: textOverride, dimStyle, textHeight, arrowSize, dimScale, precision (per-dimension overrides)} → {changed, locked, message?}: objects on locked layers (and, during REFEDIT, outside the working set) are left out, and `message` says how many"),
         CommandSpec::new("chprop", "Change Properties", run_set)
             .params("as properties.set, leaving out objects on locked layers (and, during REFEDIT, outside the working set) → {changed, locked, message?} (the command line asks Color, LAyer, LType, ltScale, LWeight, Thickness and TRansparency in turn)")
             .interactive(|_| Ok(Box::new(chprop::ChpropM::new()))),
@@ -315,6 +319,24 @@ fn apply_kind_properties(
     dim_overrides: &serde_json::Map<String, Value>,
 ) {
     let num = |key: &str| params.get(key).and_then(Value::as_f64).filter(|value| value.is_finite());
+    // Otto fork: elevation (a polyline's, an insertion point's z), as the Properties palette sets it.
+    if let Some(z) = num("elevation") {
+        match &mut entity.kind {
+            EntityKind::LwPolyline(l) => l.elevation = z,
+            EntityKind::Insert(i) => {
+                // The attributes move with their reference, as when AutoCAD moves a block.
+                let dz = z - i.insert.z;
+                i.insert.z = z;
+                for a in &mut i.attribs {
+                    a.text.insert.z += dz;
+                    if let Some(p) = a.text.align_pt.as_mut() {
+                        p.z += dz;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
     match &mut entity.kind {
         EntityKind::Line(l) => {
             if let Some(v) = params.get("start") {
