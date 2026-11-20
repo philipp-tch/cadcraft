@@ -107,6 +107,11 @@ pub(crate) struct ConvertArgs {
     /// Allow an output that is an input file, replacing the original
     #[arg(long)]
     pub(crate) in_place: bool,
+    /// Plot this paper-space layout to PDF at its page setup (paper, scale, plot area); repeat it
+    /// for several, or give `all`: several layouts write OUT-<layout>.pdf each, as PUBLISH does.
+    /// PDF output only, not with --window/--view (Otto fork)
+    #[arg(long = "layout", value_name = "NAME", conflicts_with_all = ["window", "view"])]
+    pub(crate) layouts: Vec<String>,
     #[command(flatten)]
     pub(crate) settings: Settings,
 }
