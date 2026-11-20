@@ -14,7 +14,16 @@ fn convert_plots_named_layouts_to_pdf() {
     let dir = std::env::temp_dir().join(format!("cadcraft-cli-layout-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = |n: &str| dir.join(n).to_string_lossy().to_string();
-    let made = cli(&["run", "--sample", "--cmd", r#"layout.new {"name":"SHEET A"}"#, "--cmd", r#"layout.new {"name":"SHEET B"}"#, "--save", &path("in.dxf")]);
+    let made = cli(&[
+        "run",
+        "--sample",
+        "--cmd",
+        r#"layout.new {"name":"SHEET A"}"#,
+        "--cmd",
+        r#"layout.new {"name":"SHEET B"}"#,
+        "--save",
+        &path("in.dxf"),
+    ]);
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
 
     // One layout: OUT.pdf itself.

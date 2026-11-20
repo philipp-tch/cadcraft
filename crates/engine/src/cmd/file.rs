@@ -1,6 +1,10 @@
 //! File menu: new, close, switching drawings. Open/save of DWG/DXF go through the io layer,
 //! registered by the host (desktop/CLI) via [`crate::cmd::file::set_io`]. On the web, where there is
 //! no file system, saved files reach the user through the host's [`crate::cmd::file::set_deliver`].
+//!
+//! Modified in the Otto fork of CADCraft (github.com/philipp-tch/cadcraft, 2026-11-20): AutoCAD
+//! .ctb/.stb plot style tables are read, taken over from storytold/cadcraft PR #2034 (part of
+//! commit b935527b, by its author).
 
 mod pgp;
 mod template;
@@ -110,7 +114,6 @@ fn find_plot_style(name: &str, dirs: &[std::path::PathBuf]) -> Option<cadcraft_d
     }
     None
 }
-
 
 /// An entity as DXF groups and back, for AutoLISP's `entget`, `entmake` and `entmod`
 /// (installed by the app with the DXF reader and writer, a lower layer).
@@ -449,7 +452,7 @@ fn run_open(s: &mut Session, p: &Value) -> Result<Value> {
                 crate::capped_read::read_capped(std::path::Path::new(path), MAX_DRAWING_BYTES).map_err(|e| bad("open", format!("{path}: {e}")))?;
             let i = open_bytes(s, &bytes, path, Some(path.to_string()))?;
             super::blocks::xref::after_open(s, i);
-    find_plot_styles(s, i);
+            find_plot_styles(s, i);
             super::image::after_open(s, i);
             return Ok(opened(s, i, true));
         }
@@ -513,7 +516,6 @@ pub(crate) fn find_plot_styles(s: &mut Session, i: usize) {
     #[cfg(target_arch = "wasm32")]
     let _ = (s, i);
 }
-
 
 fn run_close(s: &mut Session, p: &Value) -> Result<Value> {
     let i = p.get("index").and_then(Value::as_u64).map(|i| i as usize).unwrap_or(s.active);

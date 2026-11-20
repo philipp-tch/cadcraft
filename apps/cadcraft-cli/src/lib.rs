@@ -1,5 +1,10 @@
 //! `cadcraft-cli`: headless CADCraft. The subcommands and their options are the clap types in
 //! `args.rs`; `cadcraft-cli --help` lists them.
+//!
+//! Modified in the Otto fork of CADCraft (github.com/philipp-tch/cadcraft, 2026-11-20): AutoCAD
+//! .ctb/.stb plot style tables are read, taken over from storytold/cadcraft PR #2034 (part of
+//! commit b935527b, by its author); `convert --layout` plots paper-space layouts at their page
+//! setup, taken over from storytold/cadcraft PR #1268 (commit 1769878, by its author).
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use std::ffi::OsString;
