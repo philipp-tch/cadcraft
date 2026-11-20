@@ -307,9 +307,32 @@ fn run_set(s: &mut Session, p: &Value) -> Result<Value> {
         d.modify_entity(*h, |e| {
             set_common_properties(e, p, &common);
             apply_kind_properties(e, p, dim_style.as_ref(), &dim_over);
+            // Otto fork: elevation (a polyline's, an insertion point's z), as the Properties palette sets it.
+            if let Some(z) = p.get("elevation").and_then(Value::as_f64).filter(|z| z.is_finite()) {
+                set_elevation(e, z);
+            }
         })?;
     }
     Ok(left_out.result(hs.len()))
+}
+
+/// Otto fork: a polyline's elevation or a block reference's insertion z; the attributes move with
+/// their reference, as when AutoCAD moves a block.
+fn set_elevation(entity: &mut cadcraft_doc::Entity, z: f64) {
+    match &mut entity.kind {
+        EntityKind::LwPolyline(l) => l.elevation = z,
+        EntityKind::Insert(i) => {
+            let dz = z - i.insert.z;
+            i.insert.z = z;
+            for a in &mut i.attribs {
+                a.text.insert.z += dz;
+                if let Some(p) = a.text.align_pt.as_mut() {
+                    p.z += dz;
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 fn apply_kind_properties(
@@ -319,24 +342,6 @@ fn apply_kind_properties(
     dim_overrides: &serde_json::Map<String, Value>,
 ) {
     let num = |key: &str| params.get(key).and_then(Value::as_f64).filter(|value| value.is_finite());
-    // Otto fork: elevation (a polyline's, an insertion point's z), as the Properties palette sets it.
-    if let Some(z) = num("elevation") {
-        match &mut entity.kind {
-            EntityKind::LwPolyline(l) => l.elevation = z,
-            EntityKind::Insert(i) => {
-                // The attributes move with their reference, as when AutoCAD moves a block.
-                let dz = z - i.insert.z;
-                i.insert.z = z;
-                for a in &mut i.attribs {
-                    a.text.insert.z += dz;
-                    if let Some(p) = a.text.align_pt.as_mut() {
-                        p.z += dz;
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
     match &mut entity.kind {
         EntityKind::Line(l) => {
             if let Some(v) = params.get("start") {
