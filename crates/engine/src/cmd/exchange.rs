@@ -67,6 +67,7 @@ pub fn specs() -> Vec<CommandSpec> {
             Some(e) if super::image::is_image_ext(&e) => super::image::run_imageattach(s, p),
             _ => Err(EngineError::Other("ATTACH is not available yet for this file: only raster images (PNG, JPEG, BMP, TIFF; see IMAGEATTACH) can be attached, PDF/DWF/DGN underlays can't be shown yet".into())),
         })
+        .interactive(|_| Ok(Box::new(super::image_prompt::ImageAttachM::new())))
         .params("{path: image file, …} as IMAGEATTACH; other file types are not available yet"),
         CommandSpec::new("share", "Share", |_, _| {
             Err(EngineError::Other("SHARE is not available yet: there is no online service to share through; EXPORT or PUBLISH the drawing and send the file".into()))

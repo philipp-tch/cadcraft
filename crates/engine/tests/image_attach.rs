@@ -426,3 +426,26 @@ fn many_files_are_loaded_together_and_reported_in_order() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// IMAGEATTACH, `-IMAGE` and ATTACH answer their prompts one value a line in a script: file,
+/// insertion point, scale (or Width), rotation.
+#[test]
+fn script_prompts_place_the_image() {
+    hooks();
+    let dir = folder("script");
+    let file = dir.join("logo.png");
+    std::fs::write(&file, png()).unwrap();
+    let mut s = Session::new();
+    let f = file.to_string_lossy();
+    s.script(&format!("-IMAGE\n{f}\n10,20\n40\n90\n")).unwrap();
+    s.script(&format!("ATTACH\n{f}\n0,0\nW\n8\n\n")).unwrap();
+    s.script(&format!("IMAGEATTACH\n{f}\n\n\n\n")).unwrap();
+    let all = images(&s);
+    assert_eq!(all.len(), 3);
+    // 40 wide, turned 90 degrees: the bottom edge runs up the sheet.
+    assert!((all[0].insert.x - 10.0).abs() < 1e-9 && (all[0].insert.y - 20.0).abs() < 1e-9);
+    assert!((all[0].u.y - 10.0).abs() < 1e-9 && all[0].u.x.abs() < 1e-9, "{:?}", all[0].u);
+    assert!((all[1].u.x - 2.0).abs() < 1e-9, "{:?}", all[1].u);
+    assert!((all[2].u.x - 0.25).abs() < 1e-9, "{:?}", all[2].u);
+    let _ = std::fs::remove_dir_all(&dir);
+}

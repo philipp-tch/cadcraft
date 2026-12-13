@@ -21,6 +21,7 @@ mod griphot;
 pub(crate) mod groups;
 pub(crate) mod hatch;
 mod image;
+mod image_prompt;
 mod inquiry;
 pub mod interface;
 mod layer;
